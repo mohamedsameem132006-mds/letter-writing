@@ -62,24 +62,52 @@ export default function Generator() {
     }
   };
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(generatedLetter);
-    alert('Letter copied to clipboard!');
+  const handleCopy = async () => {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(generatedLetter);
+        alert('Letter copied to clipboard!');
+      } else {
+        throw new Error("Clipboard API not supported");
+      }
+    } catch (err) {
+      console.error('Copy failed:', err);
+      alert('Copy failed. Please select the text and copy manually.');
+    }
   };
 
-  const handleDownload = () => {
-    if (!letterRef.current) return;
-    
-    const element = letterRef.current;
-    const opt = {
-      margin:       1,
-      filename:     'LetterCraft_Generated.pdf',
-      image:        { type: 'jpeg', quality: 0.98 },
-      html2canvas:  { scale: 2 },
-      jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
-    };
+  const handleDownload = async () => {
+    try {
+      if (!letterRef.current) {
+        alert("Could not find the letter content to download.");
+        return;
+      }
+      
+      const element = letterRef.current;
+      const opt = {
+        margin:       1,
+        filename:     'LetterCraft_Generated.pdf',
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2 },
+        jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+      };
 
-    html2pdf().set(opt).from(element).save();
+      // html2pdf is sometimes tricky with ESM imports, so we handle potential errors gracefully
+      if (typeof html2pdf !== 'function') {
+        throw new Error("PDF Library not loaded properly");
+      }
+      
+      html2pdf().set(opt).from(element).save();
+    } catch (err) {
+      console.error('Download failed:', err);
+      // Fallback to basic text download if PDF generation fails
+      const el = document.createElement("a");
+      const file = new Blob([generatedLetter], {type: 'text/plain'});
+      el.href = URL.createObjectURL(file);
+      el.download = "LetterCraft_Generated.txt";
+      document.body.appendChild(el);
+      el.click();
+    }
   };
 
   return (
