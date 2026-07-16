@@ -2,7 +2,6 @@ import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { PenTool, Send, Copy, Download, Loader2, ArrowLeft, ChevronDown, ChevronUp, User, Building, MapPin, Calendar, Type, Globe } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import html2pdf from 'html2pdf.js';
 
 export default function Generator() {
   const [situation, setSituation] = useState('');
@@ -76,45 +75,16 @@ export default function Generator() {
     }
   };
 
-  const handleDownload = async () => {
-    try {
-      if (!letterRef.current) {
-        alert("Could not find the letter content to download.");
-        return;
-      }
-      
-      const element = letterRef.current;
-      const opt = {
-        margin:       1,
-        filename:     'LetterCraft_Generated.pdf',
-        image:        { type: 'jpeg', quality: 0.98 },
-        html2canvas:  { scale: 2 },
-        jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
-      };
-
-      // html2pdf is sometimes tricky with ESM imports, so we handle potential errors gracefully
-      if (typeof html2pdf !== 'function') {
-        throw new Error("PDF Library not loaded properly");
-      }
-      
-      html2pdf().set(opt).from(element).save();
-    } catch (err) {
-      console.error('Download failed:', err);
-      // Fallback to basic text download if PDF generation fails
-      const el = document.createElement("a");
-      const file = new Blob([generatedLetter], {type: 'text/plain'});
-      el.href = URL.createObjectURL(file);
-      el.download = "LetterCraft_Generated.txt";
-      document.body.appendChild(el);
-      el.click();
-    }
+  const handleDownload = () => {
+    // Native print dialog allows saving directly to PDF natively in all browsers
+    window.print();
   };
 
   return (
-    <div className="min-h-screen bg-[conic-gradient(at_top_right,_var(--tw-gradient-stops))] from-indigo-50 via-white to-purple-50 font-sans text-slate-900 selection:bg-indigo-200">
+    <div className="min-h-screen bg-[conic-gradient(at_top_right,_var(--tw-gradient-stops))] from-indigo-50 via-white to-purple-50 font-sans text-slate-900 selection:bg-indigo-200 print:bg-white print:min-h-0">
       
       {/* Header */}
-      <header className="bg-white/60 backdrop-blur-xl border-b border-white/50 sticky top-0 z-20 shadow-sm">
+      <header className="bg-white/60 backdrop-blur-xl border-b border-white/50 sticky top-0 z-20 shadow-sm print:hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Link to="/" className="text-slate-500 hover:text-indigo-600 transition-colors flex items-center gap-1 font-medium">
@@ -134,10 +104,10 @@ export default function Generator() {
         </div>
       </header>
 
-      <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col xl:flex-row gap-8">
+      <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col xl:flex-row gap-8 print:p-0 print:m-0 print:block">
         
         {/* Left Column: Input Form */}
-        <div className="w-full xl:w-[500px] flex-shrink-0 flex flex-col gap-6">
+        <div className="w-full xl:w-[500px] flex-shrink-0 flex flex-col gap-6 print:hidden">
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -315,16 +285,16 @@ export default function Generator() {
         </div>
 
         {/* Right Column: Output */}
-        <div className="w-full flex-1 flex flex-col h-full min-h-[700px]">
+        <div className="w-full flex-1 flex flex-col h-full min-h-[700px] print:min-h-0 print:h-auto">
           <motion.div 
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.1 }}
-            className="bg-white/40 backdrop-blur-3xl rounded-3xl border border-white/60 flex flex-col h-full overflow-hidden shadow-2xl relative"
+            className="bg-white/40 backdrop-blur-3xl rounded-3xl border border-white/60 flex flex-col h-full overflow-hidden shadow-2xl relative print:shadow-none print:border-none print:rounded-none print:bg-white"
           >
             
             {/* Toolbar */}
-            <div className="h-16 border-b border-white/40 bg-white/40 flex items-center justify-between px-6 sticky top-0 z-10">
+            <div className="h-16 border-b border-white/40 bg-white/40 flex items-center justify-between px-6 sticky top-0 z-10 print:hidden">
               <div className="flex items-center gap-2">
                 <div className="flex gap-1.5">
                   <div className="w-3 h-3 rounded-full bg-red-400"></div>
@@ -352,23 +322,23 @@ export default function Generator() {
                     className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-md transition"
                   >
                     <Download className="w-4 h-4" />
-                    Download
+                    Save PDF
                   </motion.button>
                 </div>
               )}
             </div>
 
             {/* Document Content */}
-            <div className="flex-1 p-8 md:p-12 overflow-y-auto flex justify-center items-start custom-scrollbar relative">
+            <div className="flex-1 p-8 md:p-12 overflow-y-auto flex justify-center items-start custom-scrollbar relative print:p-0 print:overflow-visible">
               {/* Subtle background pattern */}
-              <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: 'radial-gradient(#000 1px, transparent 1px)', backgroundSize: '24px 24px' }}></div>
+              <div className="absolute inset-0 opacity-[0.03] pointer-events-none print:hidden" style={{ backgroundImage: 'radial-gradient(#000 1px, transparent 1px)', backgroundSize: '24px 24px' }}></div>
               
               {generatedLetter ? (
                 <motion.div 
                   initial={{ opacity: 0, y: 20, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ type: "spring", stiffness: 260, damping: 20 }}
-                  className="bg-white w-full max-w-[21cm] min-h-[29.7cm] p-12 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-200 font-serif text-slate-800 leading-relaxed text-[15px] text-left relative z-10"
+                  className="bg-white w-full max-w-[21cm] min-h-[29.7cm] p-12 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-200 font-serif text-slate-800 leading-relaxed text-[15px] text-left relative z-10 print:shadow-none print:border-none print:p-0 print:max-w-none print:min-h-0"
                 >
                   {/* Container for PDF capture */}
                   <div ref={letterRef} className="p-4" style={{ fontFamily: 'serif' }}>
